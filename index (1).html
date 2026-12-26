@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Caller 1 to 90</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#4b1d8f linear-gradient(135deg,#2a0a5e,#6a22b5 55%,#b13fc4) fixed;color:#fbf6e9;font-family:"Trebuchet MS",Verdana,sans-serif;min-height:100vh;padding:2vh 2vw;text-align:center}
+h1{font-family:Georgia,serif;font-weight:normal;font-size:28px;margin-bottom:2vh}
+#main{display:flex;justify-content:center;align-items:flex-start;flex-wrap:nowrap}
+#board{background:#2b0d55;border:6px solid #c9a2ff;border-radius:18px;padding:10px;margin:0 12px 12px}
+table{border-collapse:separate;border-spacing:4px}
+td{width:52px;height:52px;border-radius:50%;border:2px solid #7a4bb8;font-size:20px;font-weight:bold;color:#e2cffc;text-align:center;cursor:default}
+td.on{background:#fbf6e9;color:#2a0a5e;border:4px double #8b2fc9}
+td.last{background:#f2b632;border-color:#fff}
+#side{width:250px;margin:0 12px}
+#ball{width:190px;height:190px;margin:0 auto 14px;border-radius:50%;background:#f2b632;color:#2a0a5e;border:14px solid #fbf6e9;font:bold 84px/162px Georgia,serif}
+#ball.pop{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+#status{font-size:18px;min-height:48px}
+button{font:bold 17px "Trebuchet MS",Verdana,sans-serif;border:0;border-radius:8px;padding:11px 18px;margin:5px;background:#fbf6e9;color:#2a0a5e;cursor:pointer;box-shadow:0 4px 0 #1c0640}
+button:active{box-shadow:0 1px 0 #1c0640;position:relative;top:3px}
+button:focus{outline:3px solid #f2b632;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+select{font:bold 16px "Trebuchet MS",Verdana,sans-serif;padding:9px;border-radius:8px;border:0;background:#fbf6e9;color:#2a0a5e;margin:5px}
+#draw{background:#8b2fc9;color:#fff;font-size:22px;width:200px}
+#recent{margin-top:12px;min-height:40px}
+#recent span{display:inline-block;width:36px;height:36px;line-height:36px;border-radius:50%;background:#fbf6e9;color:#2a0a5e;margin:2px;font-weight:bold}
+#foot{margin-top:1vh}
+#done{display:none;background:#f2b632;color:#2a0a5e;font:bold 22px Georgia,serif;padding:12px;border-radius:10px;max-width:600px;margin:0 auto 10px}
+@media (max-width:620px){td{width:8vw;height:8vw;font-size:3.5vw}table{border-spacing:2px}#board{padding:4px;margin:0 0 12px}}
+body{padding:8px}
+h1{margin-bottom:6px;font-size:24px}
+#board{margin:0 8px 0 0;padding:6px;flex:none}
+table{border-spacing:3px}
+#side{width:290px;flex:none;margin:0}
+#ball{width:150px;height:150px;border-width:10px;font:bold 68px/130px Georgia,serif;margin-bottom:8px}
+#status{min-height:24px}
+#draw{width:180px}
+button,select{margin:4px;padding:8px 12px}
+#done{padding:6px;font-size:18px;margin:6px auto}
+@media (orientation:portrait){#main{flex-wrap:wrap}#board{margin:0 0 8px}}
+</style>
+</head>
+<body>
+<h1>Number Caller, 1 to 90</h1>
+<div id="main">
+  <div id="board"><table id="grid"></table></div>
+  <div id="side">
+    <div id="ball">–</div>
+    <p id="status" aria-live="polite"></p>
+    <button id="draw">Draw number</button><br>
+    <button id="auto">Auto</button>
+    <select id="secs" aria-label="Seconds between numbers"><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option></select><br>
+    <button id="voice">Sound on</button>
+    <div id="recent"></div>
+  </div>
+</div>
+<div id="foot">
+  <p id="done">All 90 numbers are completed. Press Restart to play again.</p>
+  <button id="restart">Restart</button>
+  <button id="full">Full screen</button>
+</div>
+<script>
+(function(){
+var KEY="caller90", order=[], count=0, timer=null, voice=true, audio=null, talk=null, current=null, armed=null;
+function $(id){return document.getElementById(id);}
+function rand(n){
+  var c=window.crypto||window.msCrypto;
+  if(c&&c.getRandomValues){
+    var a=new Uint32Array(1), limit=4294967296-(4294967296%n);
+    do{c.getRandomValues(a);}while(a[0]>=limit);
+    return a[0]%n;
+  }
+  return Math.floor(Math.random()*n);
+}
+function shuffle(){
+  var a=[],i,j,t;
+  for(i=1;i<=90;i++)a.push(i);
+  for(i=89;i>0;i--){j=rand(i+1);t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({o:order,c:count}));}catch(e){}}
+function load(){
+  try{
+    var s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&s.o.length===90){order=s.o;count=s.c;return;}
+  }catch(e){}
+  order=shuffle();count=0;
+}
+var html="",r,c,n;
+for(r=0;r<9;r++){
+  html+="<tr>";
+  for(c=1;c<=10;c++){n=r*10+c;html+='<td id="n'+n+'">'+n+"</td>";}
+  html+="</tr>";
+}
+$("grid").innerHTML=html;
+
+function render(){
+  var i,last=count?order[count-1]:null,recent="";
+  for(i=1;i<=90;i++)$("n"+i).className="";
+  for(i=0;i<count;i++)$("n"+order[i]).className="on";
+  if(last)$("n"+last).className="on last";
+  $("ball").innerHTML=last||"–";
+  $("status").innerHTML=count?count+" drawn, "+(90-count)+" left":"Press Draw number or the space bar";
+  for(i=count-2;i>=0&&i>=count-6;i--)recent+="<span>"+order[i]+"</span>";
+  $("recent").innerHTML=recent?"Previous numbers<br>"+recent:"";
+  $("done").style.display=count===90?"block":"none";
+  $("draw").disabled=$("auto").disabled=count===90;
+}
+function stopAuto(){clearInterval(timer);timer=null;$("auto").innerHTML="Auto";}
+function chime(){
+  var A=window.AudioContext||window.webkitAudioContext;
+  if(!A)return;
+  if(!audio)audio=new A();
+  if(audio.resume)audio.resume();
+  var o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+  o.frequency.value=880;
+  g.gain.setValueAtTime(0.25,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+  o.connect(g);g.connect(audio.destination);
+  o.start(t);o.stop(t+0.4);
+}
+function say(text){
+  if(!voice)return;
+  chime();
+  var sp=window.speechSynthesis;
+  if(!sp){$("status").innerHTML="This browser cannot read numbers aloud";return;}
+  sp.cancel();
+  clearTimeout(talk);
+  talk=setTimeout(function(){
+    var u=new SpeechSynthesisUtterance(text),v=sp.getVoices(),i;
+    for(i=0;i<v.length;i++){
+      if(v[i].localService&&/^en/i.test(v[i].lang)){u.voice=v[i];u.lang=v[i].lang;break;}
+    }
+    u.rate=0.9;
+    current=u;
+    sp.resume();
+    sp.speak(u);
+  },250);
+}
+function startAuto(){
+  clearInterval(timer);
+  timer=setInterval(draw,$("secs").value*1000);
+  $("auto").innerHTML="Pause auto";
+}
+function draw(){
+  if(count>=90)return;
+  count++;save();render();
+  var b=$("ball");b.className="";void b.offsetWidth;b.className="pop";
+  say("Number "+order[count-1]+(count===90?". All numbers completed.":""));
+  if(count===90)stopAuto();
+}
+function disarm(){clearTimeout(armed);armed=null;$("restart").innerHTML="Restart";}
+$("draw").onclick=function(){disarm();draw();};
+$("auto").onclick=function(){
+  if(timer){stopAuto();return;}
+  draw();
+  if(count<90)startAuto();
+};
+$("voice").onclick=function(){voice=!voice;this.innerHTML=voice?"Sound on":"Sound off";clearTimeout(talk);if(!voice&&window.speechSynthesis)speechSynthesis.cancel();};
+$("secs").onchange=function(){if(timer)startAuto();this.blur();};
+$("restart").onclick=function(){
+  stopAuto();clearTimeout(talk);if(window.speechSynthesis)speechSynthesis.cancel();
+  if(count>0&&count<90&&!armed){
+    this.innerHTML="Click again to restart";
+    armed=setTimeout(disarm,3000);
+    return;
+  }
+  disarm();order=shuffle();count=0;save();render();
+};
+$("full").onclick=function(){
+  var d=document,e=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);}
+  else{var f=e.requestFullscreen||e.webkitRequestFullscreen||e.msRequestFullscreen;if(f)f.call(e);}
+};
+document.onkeydown=function(e){
+  if(e.keyCode===32){e.preventDefault();if(!e.repeat){disarm();draw();}}
+};
+function fit(){
+  var w=window.innerWidth,h=window.innerHeight,i,t;
+  var d=Math.floor(Math.min((w-370)/10,(h-175)/9));
+  if(h>w)d=Math.floor((w-70)/10);
+  d=Math.max(22,d);
+  for(i=1;i<=90;i++){t=$("n"+i).style;t.width=t.height=d+"px";t.fontSize=Math.round(d*0.4)+"px";}
+}
+window.onresize=fit;
+if(window.speechSynthesis)speechSynthesis.getVoices();
+load();render();fit();
+})();
+</script>
+</body>
+</html>
